@@ -12,6 +12,24 @@ void rack_main_init(rack_ctx_t *ctx)
     preheat_limit_init(&ctx->limit, RACK_PREHEAT_MAX_MS);
     rack_rx_init(&ctx->rx, 0u);
     ctx->now_ms = 0u;
+    ctx->reject_on_preheat_limit = RACK_REPLY_PREHEAT_LIMIT_ENABLED != 0;
+}
+
+void rack_main_set_reject_on_preheat_limit(rack_ctx_t *ctx, bool on)
+{
+    ctx->reject_on_preheat_limit = on;
+}
+
+// Applies the decision and, when the pre-heat limit is what refused the target and the refusal with its own reason is on, turns the reply into that refusal: the host is
+// told it was NOT applied (it used to be told "applied" for a target the rack then ignored). Everything else keeps its reply.
+static void apply_and_fix_reply(rack_ctx_t *ctx, rack_decision_t *decision)
+{
+    bool limit_refused = false;
+    (void)rack_app_apply_decision_limited_ex(&ctx->inventory, &ctx->limit, decision, ctx->now_ms, &limit_refused);
+    if (limit_refused && ctx->reject_on_preheat_limit && decision->reply == RACK_REPLY_APPLIED) {
+        decision->reply = RACK_REPLY_PREHEAT_LIMIT;
+        decision->acknowledge = 0u;
+    }
 }
 
 bool rack_main_set_time(rack_ctx_t *ctx, uint32_t now_ms)
@@ -29,7 +47,7 @@ uint32_t rack_main_poll_serial(rack_ctx_t *ctx, rack_reply_fn reply, void *user)
     rack_decision_t decision;
     uint32_t handled = 0u;
     while (rack_rx_poll(&ctx->rx, &ctx->watchdog, ctx->now_ms, &decision)) {
-        (void)rack_app_apply_decision_limited(&ctx->inventory, &ctx->limit, &decision, ctx->now_ms);
+        apply_and_fix_reply(ctx, &decision);
         if (reply != NULL) {
             reply(&decision, false, user);
         }
@@ -42,7 +60,7 @@ void rack_main_on_can(rack_ctx_t *ctx, uint32_t can_id, const uint8_t *data, uin
 {
     rack_decision_t decision;
     rack_link_decide_can(&ctx->watchdog, can_id, data, dlc, ctx->now_ms, &decision);
-    (void)rack_app_apply_decision_limited(&ctx->inventory, &ctx->limit, &decision, ctx->now_ms);
+    apply_and_fix_reply(ctx, &decision);
     if (reply != NULL) {
         reply(&decision, true, user);
     }

@@ -25,7 +25,7 @@ uint8_t rack_can_encode_set_preheat(uint8_t seq, uint8_t tool_id, uint16_t targe
 
 static bool reply_code_exists(uint8_t code)
 {
-    return code <= RACK_REPLY_UNKNOWN_COMMAND;
+    return code <= RACK_REPLY_PREHEAT_LIMIT;
 }
 
 uint8_t rack_can_encode_reply(const rack_decision_t *decision, uint8_t out_data[RACK_CAN_REPLY_DLC])

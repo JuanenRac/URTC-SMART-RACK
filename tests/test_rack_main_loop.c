@@ -9,6 +9,7 @@
 #include "test_runner.h"
 #include "../src/preheat.h"
 #include "../src/protocol.h"
+#include "../src/rack_can.h"
 #include "../src/rack_command.h"
 #include "../src/rack_main_loop.h"
 #include "../src/tool_limits.h"
@@ -55,6 +56,68 @@ static void fresh_rack(rack_ctx_t *ctx)
 {
     rack_main_init(ctx);
     rack_inventory_set_slot_tool(&ctx->inventory, 0, TOOL_ID_SOLDERING_IRON);
+}
+
+typedef struct {
+    uint8_t code;
+    uint8_t acknowledge;
+} last_reply_t;
+
+static void keep_reply(const rack_decision_t *decision, bool from_can, void *user)
+{
+    last_reply_t *r = (last_reply_t *)user;
+    (void)from_can;
+    r->code = decision->reply;
+    r->acknowledge = decision->acknowledge;
+}
+
+// A pre-heat that ran out its time: the host used to be told "applied" for the next target, which the rack then ignored. With the refusal on it is told 9 and "not acknowledged".
+static void preheat_limit_reply_scenarios(int *failures)
+{
+    for (int on = 0; on <= 1; on++) {
+        rack_ctx_t ctx;
+        last_reply_t last = {0xEEu, 0xEEu};
+        uint8_t data[8];
+        fresh_rack(&ctx);
+        preheat_limit_init(&ctx.limit, 1000u);
+        TEST_ASSERT(ctx.reject_on_preheat_limit == (RACK_REPLY_PREHEAT_LIMIT_ENABLED != 0), "the refusal with its own reason follows the build default (off unless a build turns it on)");
+        rack_main_set_reject_on_preheat_limit(&ctx, on != 0);
+        for (uint8_t i = 0; i < 6u; i++) { // the same target again and again for 1000 ms: it does not extend the pre-heat
+            (void)rack_can_encode_set_preheat((uint8_t)(i + 1u), TOOL_ID_SOLDERING_IRON, 250, data);
+            (void)rack_main_set_time(&ctx, (uint32_t)i * 200u);
+            rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+            (void)rack_main_tick(&ctx);
+            if (i < 5u) {
+                TEST_ASSERT(last.code == RACK_REPLY_APPLIED && last.acknowledge == 1u && target_of(&ctx, 0) == 250, "while the time lasts the target is applied and told so");
+            }
+        }
+        TEST_ASSERT(target_of(&ctx, 0) == 0, "the limit switched the slot off");
+        (void)rack_can_encode_set_preheat(7, TOOL_ID_SOLDERING_IRON, 250, data);
+        (void)rack_main_set_time(&ctx, 1100u);
+        rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+        TEST_ASSERT(target_of(&ctx, 0) == 0, "a target above 0 on a latched slot is never applied");
+        if (on != 0) {
+            TEST_ASSERT(last.code == RACK_REPLY_PREHEAT_LIMIT && last.acknowledge == 0u, "with the refusal on, the host is told 9 and not acknowledged");
+        } else {
+            TEST_ASSERT(last.code == RACK_REPLY_APPLIED && last.acknowledge == 1u, "with the refusal off the answer is the one of before: applied");
+        }
+        // a retransmission of that same order is a repeat, not a second refusal; and a 0 ends the latch and is applied
+        rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+        TEST_ASSERT(last.code == RACK_REPLY_REPEAT && last.acknowledge == 1u, "the same sequence again is a repeat");
+        (void)rack_can_encode_set_preheat(8, TOOL_ID_SOLDERING_IRON, 0, data);
+        (void)rack_main_set_time(&ctx, 1200u);
+        rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+        TEST_ASSERT(last.code == RACK_REPLY_APPLIED && last.acknowledge == 1u, "a 0 is applied and ends the latch");
+        (void)rack_can_encode_set_preheat(9, TOOL_ID_SOLDERING_IRON, 200, data);
+        (void)rack_main_set_time(&ctx, 1400u);
+        rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+        TEST_ASSERT(last.code == RACK_REPLY_APPLIED && target_of(&ctx, 0) == 200, "and the next target is applied");
+        // an order the limit has nothing to do with keeps its own refusal
+        (void)rack_can_encode_set_preheat(10, TOOL_ID_SOLDERING_IRON, 900, data);
+        (void)rack_main_set_time(&ctx, 1600u);
+        rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+        TEST_ASSERT(last.code == RACK_REPLY_TEMP_OUT_OF_RANGE, "a temperature above the tool limit is still answered with its own reason");
+    }
 }
 
 static void fault_scenarios(int *failures)
@@ -197,4 +260,5 @@ void run_rack_main_loop_tests(int *failures)
     TEST_ASSERT(counts.can_replies == 1, "a missing callback is fine for CAN too");
 
     fault_scenarios(failures);
+    preheat_limit_reply_scenarios(failures);
 }

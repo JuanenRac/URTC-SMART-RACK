@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A target refused by the longest pre-heat is answered "refused" instead of "applied":** when the pre-heat limit of a slot has run out (or the same tool is still cooling) the rack could say the order was applied and then ignore it; it now answers the new reason `PREHEAT_LIMIT` (9), which is not an acknowledgement. It is OFF by default (`RACK_REPLY_PREHEAT_LIMIT_ENABLED`, or `rack_main_set_reject_on_preheat_limit` at run time) so a host or an installed rack that does not know the code is not changed; a repeated sequence is still a repeat and a 0 still ends the latch. Host tests added for both settings, serial and CAN; not tried on a board.
+
 - **The coverage of the C host suites is the union of the lines the suites run:** `tools/run_host_tests.py` kept, for each source, the best figure of any one suite, so the lines that only another suite runs were not counted. It now reads the lines of every suite (`gcov -t`) and counts a line as run when any suite ran it, and as runnable when any suite compiled it.
 
 - **A recorded script can be replayed whatever its comments say:** `tools/rack_bench.py --replay` stopped, or never returned, when the script had a byte order mark (Notepad writes one) or a comment with a character the Windows code page does not have. The file is now read and passed to the virtual rack as UTF-8. Checked by a host test. The README files also state the real number of Python test files, held by a test.

@@ -127,6 +127,7 @@ Every frame that is well formed (framing and CRC right) gets a reason, in one by
 | 6 | `NOT_HEATABLE` | a target above 0 for a tool without a heater |
 | 7 | `HELD_RATE` | too soon after the previous command accepted for that tool; send it again later |
 | 8 | `UNKNOWN_COMMAND` | a well-formed frame with a command this rack does not have |
+| 9 | `PREHEAT_LIMIT` | a target above 0 refused by the longest pre-heat of the slot (it ran out its time, or the same tool is still cooling): send 0 or swap the tool; sent only when `RACK_REPLY_PREHEAT_LIMIT_ENABLED` is 1 (or `rack_main_set_reject_on_preheat_limit` was called), otherwise the rack answers `APPLIED` as before |
 
 A frame that does not pass the framing and the CRC, or a CAN frame that is not for this rack, is not answered: noise must not provoke traffic. The reply is additive: a host that does not know the commands `0x81` and `0x82` ignores them, and nothing that was accepted or refused before changes. No transport sends the frame on a board yet. The host model reads it: the simulated rack benches of URTC-TESTER and URTC-WEB-STUDIO write and read the same frame (a refusal is shown with its reason in the language of the program), and the host tests hold `rack_reply_encode()` to the reply of every step of the shared scenarios of URTC-COMMON, byte for byte.
 
@@ -164,7 +165,7 @@ multi-byte value is **big-endian**, like every temperature on the URTC bus.
 | Frame | Direction | Identifier | DLC | Data |
 | --- | --- | --- | --- | --- |
 | `SET_PREHEAT` | host to rack | `0x260` | 8 | byte 0: tool ID; bytes 1-2: target in whole degrees C, big-endian; byte 3: sequence number; bytes 4-7: reserved, sent as 0, ignored on receipt |
-| `REPLY` | rack to host | `0x261` | 3 | byte 0: the command answered (`0x01`, `SET_PREHEAT`); byte 1: the tool byte the command carried (`0xFF`: none); byte 2: the reason (`0` applied, `1` repeat: acknowledgements; `2` wrong length, `3` tool absent, `4` temperature out of range, `5` tool invalid, `6` not heatable, `7` held (too soon), `8` unknown command: refusals) |
+| `REPLY` | rack to host | `0x261` | 3 | byte 0: the command answered (`0x01`, `SET_PREHEAT`); byte 1: the tool byte the command carried (`0xFF`: none); byte 2: the reason (`0` applied, `1` repeat: acknowledgements; `2` wrong length, `3` tool absent, `4` temperature out of range, `5` tool invalid, `6` not heatable, `7` held (too soon), `8` unknown command, `9` pre-heat limit: refusals) |
 
 The reply is the same three bytes as the payload of the serial acknowledgement (`0x81`) and
 refusal (`0x82`); on CAN the kind is told by the reason, and there is no sequence number, so the

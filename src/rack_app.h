@@ -46,6 +46,9 @@ bool rack_app_tick(rack_inventory_t *inv, link_watchdog_t *lw, uint32_t now_ms);
 // running out its time, and the tick switches a slot off when its limit is reached even though the link is alive. `limit` may be NULL (no limit,
 // which is what the two functions above do).
 bool rack_app_apply_decision_limited(rack_inventory_t *inv, preheat_limit_t *limit, const rack_decision_t *decision, uint32_t now_ms);
+// The same, and says in `*limit_refused` (when not NULL) whether the target was refused by the pre-heat limit itself (a latched slot, or a tool that is still cooling), as
+// opposed to any other reason for not applying it. Always false when `limit` is NULL.
+bool rack_app_apply_decision_limited_ex(rack_inventory_t *inv, preheat_limit_t *limit, const rack_decision_t *decision, uint32_t now_ms, bool *limit_refused);
 bool rack_app_tick_limited(rack_inventory_t *inv, link_watchdog_t *lw, preheat_limit_t *limit, uint32_t now_ms);
 
 #endif // RACK_APP_H

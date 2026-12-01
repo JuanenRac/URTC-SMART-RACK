@@ -29,12 +29,22 @@ typedef struct {
     preheat_limit_t limit;
     rack_rx_t rx;
     uint32_t now_ms;
+    bool reject_on_preheat_limit; // true: a target the pre-heat limit refuses is answered RACK_REPLY_PREHEAT_LIMIT instead of "applied"; the default is RACK_REPLY_PREHEAT_LIMIT_ENABLED
 } rack_ctx_t;
+
+// Whether a rack answers a target refused by the longest pre-heat with its own reason (code 9). OFF by default: a host or a bench that does not know the code keeps being
+// answered "applied" as before, and a build (or rack_main_set_reject_on_preheat_limit) switches it on once the hosts of the installation know it.
+#ifndef RACK_REPLY_PREHEAT_LIMIT_ENABLED
+#define RACK_REPLY_PREHEAT_LIMIT_ENABLED 0
+#endif
 
 // Called once for every decision made from a frame (serial or CAN); the reply is encoded from it by rack_reply.h / rack_can.h.
 typedef void (*rack_reply_fn)(const rack_decision_t *decision, bool from_can, void *user);
 
 void rack_main_init(rack_ctx_t *ctx);
+
+// Switches the refusal with its own reason on or off at run time (after rack_main_init).
+void rack_main_set_reject_on_preheat_limit(rack_ctx_t *ctx, bool on);
 
 // The clock is `now_ms` (never goes back; an earlier value is ignored and false is returned).
 bool rack_main_set_time(rack_ctx_t *ctx, uint32_t now_ms);

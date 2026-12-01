@@ -48,4 +48,10 @@ bool rack_app_tick(rack_inventory_t *inv, link_watchdog_t *lw, uint32_t now_ms);
 bool rack_app_apply_decision_limited(rack_inventory_t *inv, preheat_limit_t *limit, const rack_decision_t *decision, uint32_t now_ms);
 bool rack_app_tick_limited(rack_inventory_t *inv, link_watchdog_t *lw, preheat_limit_t *limit, uint32_t now_ms);
 
+// Like rack_app_apply_decision_limited(), and when a target the link accepted was NOT stored it corrects the answer the decision carries, so the sender is
+// not told "applied" about a heater that stays as it was: the reply becomes TOOL_ABSENT when the tool is not racked and HELD_RATE (7, send it again later;
+// after a latch with a new sequence number, once the host sent a 0 or the tool was swapped) when the pre-heat limit refused it, and the acknowledgement is
+// cleared. A decision that was refused already, or was not a target, is left as it is. Returns true when a target was stored.
+bool rack_app_apply_decision_answering(rack_inventory_t *inv, preheat_limit_t *limit, rack_decision_t *decision, uint32_t now_ms);
+
 #endif // RACK_APP_H

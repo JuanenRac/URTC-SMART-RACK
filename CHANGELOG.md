@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A pre-heat that the rack did not apply is no longer answered as applied:** when the link accepted a target but it was not stored (the pre-heat limit held it back after a latch or during the cooling time, or the tool is not in the rack), the reply still said applied and acknowledged it, so the host believed a heater was on that was off. The main loop now answers `held` (7, send it again later, with a new sequence number) for the limit and `tool absent` (3) for a tool that is not racked, and does not acknowledge. No new code on the wire; checked by host tests, nothing has run on a board.
+
 - **The coverage of the C host suites is the union of the lines the suites run:** `tools/run_host_tests.py` kept, for each source, the best figure of any one suite, so the lines that only another suite runs were not counted. It now reads the lines of every suite (`gcov -t`) and counts a line as run when any suite ran it, and as runnable when any suite compiled it.
 
 - **A recorded script can be replayed whatever its comments say:** `tools/rack_bench.py --replay` stopped, or never returned, when the script had a byte order mark (Notepad writes one) or a comment with a character the Windows code page does not have. The file is now read and passed to the virtual rack as UTF-8. Checked by a host test. The README files also state the real number of Python test files, held by a test.

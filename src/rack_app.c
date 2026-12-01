@@ -38,6 +38,20 @@ bool rack_app_apply_decision_limited(rack_inventory_t *inv, preheat_limit_t *lim
     return rack_inventory_set_preheat_target(inv, decision->tool_id, target);
 }
 
+bool rack_app_apply_decision_answering(rack_inventory_t *inv, preheat_limit_t *limit, rack_decision_t *decision, uint32_t now_ms)
+{
+    const bool stored = rack_app_apply_decision_limited(inv, limit, decision, now_ms);
+    if (stored || inv == NULL || decision == NULL) {
+        return stored;
+    }
+    if (decision->action == RACK_ACT_SET_TARGET && decision->reply == RACK_REPLY_APPLIED) {
+        uint8_t slot;
+        decision->reply = rack_inventory_find_tool(inv, decision->tool_id, &slot) ? RACK_REPLY_HELD_RATE : RACK_REPLY_TOOL_ABSENT;
+        decision->acknowledge = 0;
+    }
+    return false;
+}
+
 bool rack_app_apply_decision(rack_inventory_t *inv, const rack_decision_t *decision)
 {
     return rack_app_apply_decision_limited(inv, NULL, decision, 0);

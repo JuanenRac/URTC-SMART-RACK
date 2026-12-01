@@ -29,7 +29,7 @@ uint32_t rack_main_poll_serial(rack_ctx_t *ctx, rack_reply_fn reply, void *user)
     rack_decision_t decision;
     uint32_t handled = 0u;
     while (rack_rx_poll(&ctx->rx, &ctx->watchdog, ctx->now_ms, &decision)) {
-        (void)rack_app_apply_decision_limited(&ctx->inventory, &ctx->limit, &decision, ctx->now_ms);
+        (void)rack_app_apply_decision_answering(&ctx->inventory, &ctx->limit, &decision, ctx->now_ms);
         if (reply != NULL) {
             reply(&decision, false, user);
         }
@@ -42,7 +42,7 @@ void rack_main_on_can(rack_ctx_t *ctx, uint32_t can_id, const uint8_t *data, uin
 {
     rack_decision_t decision;
     rack_link_decide_can(&ctx->watchdog, can_id, data, dlc, ctx->now_ms, &decision);
-    (void)rack_app_apply_decision_limited(&ctx->inventory, &ctx->limit, &decision, ctx->now_ms);
+    (void)rack_app_apply_decision_answering(&ctx->inventory, &ctx->limit, &decision, ctx->now_ms);
     if (reply != NULL) {
         reply(&decision, true, user);
     }

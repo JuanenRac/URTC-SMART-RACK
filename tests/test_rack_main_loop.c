@@ -147,6 +147,56 @@ static void fault_scenarios(int *failures)
     TEST_ASSERT(!rack_main_step(&ctx, 1u, NULL, NULL) && target_of(&ctx, 0) == 200, "a good frame is applied and the link is alive");
 }
 
+// ---- the answer says what happened to the heater -------------------------------------------------------------------------------------------------
+static uint8_t last_reply = RACK_REPLY_NONE;
+static uint8_t last_ack = 0xFFu;
+
+static void keep_reply(const rack_decision_t *decision, bool from_can, void *user)
+{
+    (void)from_can;
+    (void)user;
+    last_reply = decision->reply;
+    last_ack = decision->acknowledge;
+}
+
+static void send_preheat(rack_ctx_t *ctx, uint32_t now_ms, uint8_t seq, uint8_t tool, uint16_t temp)
+{
+    uint8_t frame[PROTOCOL_MAX_FRAME_SIZE];
+    const uint8_t len = encode_preheat(seq, tool, temp, frame);
+    (void)rack_main_set_time(ctx, now_ms);
+    for (uint8_t i = 0; i < len; i++) {
+        (void)rack_rx_on_byte(&ctx->rx, frame[i]);
+    }
+    (void)rack_main_poll_serial(ctx, keep_reply, NULL);
+}
+
+static void answer_scenarios(int *failures)
+{
+    rack_ctx_t ctx;
+    fresh_rack(&ctx);
+    send_preheat(&ctx, 1000u, 1, TOOL_ID_SOLDERING_IRON, 200);
+    TEST_ASSERT(last_reply == RACK_REPLY_APPLIED && last_ack == 1u && target_of(&ctx, 0) == 200, "a target that was stored is answered as applied");
+
+    // A tool that is not in the rack: nothing is stored, so the sender is told the tool is absent and nothing is acknowledged.
+    send_preheat(&ctx, 2000u, 2, TOOL_ID_HOTAIR_REWORK, 300);
+    TEST_ASSERT(last_reply == RACK_REPLY_TOOL_ABSENT && last_ack == 0u, "a target for a tool that is not racked is not answered as applied");
+    TEST_ASSERT(target_of(&ctx, 0) == 200, "and the other slot keeps its target");
+
+    // The pre-heat limit refuses a new pre-heat while the same tool cools: the heater stays off, and the answer says it was held.
+    preheat_limit_set_rearm(&ctx.limit, 5u * 60000u);
+    send_preheat(&ctx, 3000u, 3, TOOL_ID_SOLDERING_IRON, 0);
+    TEST_ASSERT(last_reply == RACK_REPLY_APPLIED && target_of(&ctx, 0) == 0, "a target of 0 ends the pre-heat");
+    send_preheat(&ctx, 4000u, 4, TOOL_ID_SOLDERING_IRON, 200);
+    TEST_ASSERT(last_reply == RACK_REPLY_HELD_RATE && last_ack == 0u && target_of(&ctx, 0) == 0, "a target refused by the pre-heat limit is answered as held, not as applied");
+    send_preheat(&ctx, 5u * 60000u + 3100u, 5, TOOL_ID_SOLDERING_IRON, 200);
+    TEST_ASSERT(last_reply == RACK_REPLY_APPLIED && target_of(&ctx, 0) == 200, "after the cooling time the same target is applied and answered as such");
+
+    // The functions without an answer to correct are unchanged: missing arguments are refused.
+    rack_decision_t none = {RACK_ACT_NONE, 0, 0, 0, RACK_REPLY_NONE, 0, 0, 0xFFu};
+    TEST_ASSERT(!rack_app_apply_decision_answering(NULL, &ctx.limit, &none, 0) && !rack_app_apply_decision_answering(&ctx.inventory, &ctx.limit, NULL, 0), "missing arguments are refused");
+    TEST_ASSERT(!rack_app_apply_decision_answering(&ctx.inventory, &ctx.limit, &none, 0) && none.reply == RACK_REPLY_NONE, "a decision to do nothing is left as it is");
+}
+
 void run_rack_main_loop_tests(int *failures)
 {
     rack_ctx_t ctx;
@@ -196,5 +246,6 @@ void run_rack_main_loop_tests(int *failures)
     rack_main_on_can(&ctx, 0x7FFu, can_data, 1, NULL, NULL);
     TEST_ASSERT(counts.can_replies == 1, "a missing callback is fine for CAN too");
 
+    answer_scenarios(failures);
     fault_scenarios(failures);
 }

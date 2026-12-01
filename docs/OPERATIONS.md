@@ -87,6 +87,13 @@ turned off (`PREHEAT_LIMIT_OFF`), in which case only the link watchdog and the p
 ceilings bound the heater. `rack_app_apply_decision_limited()` and
 `rack_app_tick_limited()` use it; the two functions without "limited" apply no limit.
 
+A target the link accepted but the limit refused (a latched slot, or the cooling time of the
+same tool) is not stored, so the main loop does not answer it as `APPLIED`:
+`rack_app_apply_decision_answering()` changes the reply to `HELD_RATE` (the heater stays as it
+was; the sender may ask again with a new sequence number once the host sent a 0, the tool was
+swapped or the time has passed) and clears the acknowledgement. A target for a tool that is not in the
+rack is answered `TOOL_ABSENT` in the same way. No code was added to the wire.
+
 ## Lifecycle
 
 Each tool has two counters, `total_cycles` and `total_seconds`. A tool is

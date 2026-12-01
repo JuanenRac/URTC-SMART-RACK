@@ -37,6 +37,7 @@ typedef enum {
     RACK_REPLY_NOT_HEATABLE = 6,        // a target above zero for a tool that has no heater
     RACK_REPLY_HELD_RATE = 7,           // too soon after the previous command accepted for that tool: send it again later
     RACK_REPLY_UNKNOWN_COMMAND = 8,     // a well-formed frame with a command this rack does not have
+    RACK_REPLY_PREHEAT_LIMIT = 9,       // a target above zero refused by the longest pre-heat of the slot (it ran out its time, or is cooling): send 0 or swap the tool
     RACK_REPLY_NONE = 0xFF              // no answer is sent
 } rack_reply_code_t;
 typedef struct {

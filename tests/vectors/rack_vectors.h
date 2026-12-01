@@ -74,13 +74,14 @@ static const rack_vec_can_reply_t RACK_VEC_CAN_REPLIES[] = {
     {"not_heatable", 0x261, 1, 6, 6, 0, {0x01, 0x06, 0x06}},
     {"held_rate", 0x261, 1, 7, 7, 0, {0x01, 0x07, 0x07}},
     {"unknown_command", 0x261, 64, 255, 8, 0, {0x40, 0xFF, 0x08}},
+    {"preheat_limit", 0x261, 1, 9, 9, 0, {0x01, 0x09, 0x09}},
 };
 
 static const rack_vec_can_reply_bad_t RACK_VEC_CAN_REPLIES_BAD[] = {
     {"two bytes", 0x261, 2, {0x01, 0x00}},
     {"four bytes", 0x261, 4, {0x01, 0x00, 0x00, 0x00}},
     {"empty", 0x261, 0, {0}},
-    {"reason 9, the first that does not exist", 0x261, 3, {0x01, 0x00, 0x09}},
+    {"reason 10, the first that does not exist", 0x261, 3, {0x01, 0x00, 0x0A}},
     {"reason 255, which the rack never sends", 0x261, 3, {0x01, 0x00, 0xFF}},
     {"the order identifier, not the reply", 0x260, 3, {0x01, 0x00, 0x00}},
     {"the next identifier, which is free", 0x262, 3, {0x01, 0x00, 0x00}},

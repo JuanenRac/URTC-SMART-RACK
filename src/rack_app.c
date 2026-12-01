@@ -12,6 +12,14 @@
 
 bool rack_app_apply_decision_limited(rack_inventory_t *inv, preheat_limit_t *limit, const rack_decision_t *decision, uint32_t now_ms)
 {
+    return rack_app_apply_decision_limited_ex(inv, limit, decision, now_ms, NULL);
+}
+
+bool rack_app_apply_decision_limited_ex(rack_inventory_t *inv, preheat_limit_t *limit, const rack_decision_t *decision, uint32_t now_ms, bool *limit_refused)
+{
+    if (limit_refused != NULL) {
+        *limit_refused = false;
+    }
     if (inv == NULL || decision == NULL) {
         return false;
     }
@@ -32,6 +40,9 @@ bool rack_app_apply_decision_limited(rack_inventory_t *inv, preheat_limit_t *lim
         // The limit is asked before the inventory is written, and only about a tool that is racked: a target for a tool that is not
         // in the rack is refused by the inventory anyway and must not start a clock.
         if (!preheat_limit_allow(limit, slot, decision->tool_id, target, now_ms)) {
+            if (limit_refused != NULL) {
+                *limit_refused = true;
+            }
             return false; // this slot ran out its pre-heat and waits for a 0 or a swap
         }
     }

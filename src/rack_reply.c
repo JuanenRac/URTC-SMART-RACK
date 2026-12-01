@@ -9,7 +9,7 @@
 
 static bool code_exists(uint8_t code)
 {
-    return code <= RACK_REPLY_UNKNOWN_COMMAND;
+    return code <= RACK_REPLY_PREHEAT_LIMIT;
 }
 
 static bool code_is_ack(uint8_t code)

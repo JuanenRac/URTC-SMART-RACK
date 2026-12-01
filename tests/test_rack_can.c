@@ -110,14 +110,14 @@ void run_rack_can_tests(int *failures)
         decision.reply = RACK_REPLY_NONE;
         reply[0] = reply[1] = reply[2] = 0xEE;
         TEST_ASSERT(rack_can_encode_reply(&decision, reply) == 0u && reply[0] == 0xEE, "nobody is told when there is no reply, and nothing is written");
-        decision.reply = (uint8_t)(RACK_REPLY_UNKNOWN_COMMAND + 1u);
+        decision.reply = (uint8_t)(RACK_REPLY_PREHEAT_LIMIT + 1u);
         TEST_ASSERT(rack_can_encode_reply(&decision, reply) == 0u, "a reason that does not exist is not sent");
         TEST_ASSERT(rack_can_encode_reply(NULL, reply) == 0u && rack_can_encode_reply(&decision, NULL) == 0u, "missing arguments write nothing");
     }
     {
-        // What is not a reply: another identifier, another length, a reason that does not exist (9, and 0xFF which the rack never sends), missing arguments.
+        // What is not a reply: another identifier, another length, a reason that does not exist (10, and 0xFF which the rack never sends), missing arguments.
         const uint8_t good[3] = {1, 0, 3};
-        const uint8_t too_high[3] = {1, 0, 9};
+        const uint8_t too_high[3] = {1, 0, 10};
         const uint8_t never_sent[3] = {1, 0, 0xFFu};
         rack_can_reply_t parsed = {true, 0xEE, 0xEE, 0xEE};
         TEST_ASSERT(rack_can_parse_reply(RACK_CAN_ID_REPLY, good, 3, &parsed) && !parsed.ack && parsed.code == RACK_REPLY_TOOL_ABSENT, "tool absent is a refusal");

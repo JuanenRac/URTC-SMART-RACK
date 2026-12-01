@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "urtc_common_version": "0.2.6",
+  "urtc_common_version": "0.3.2",
   "files": {
     "rack_vectors.h": {
       "from": "generated/rack_vectors.h",
-      "sha256": "bd62a6997e38eb3c6a7259521999e5f0cc30e8061033f754d677ce0f3fd2a482"
+      "sha256": "01720b17b6afd023d09ddc0d8eb01d7612825c481728a7fd12dc5eff24fcb82d"
     },
     "urtc_fw_vectors.h": {
       "from": "generated/urtc_fw_vectors.h",

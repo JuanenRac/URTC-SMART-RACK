@@ -206,12 +206,13 @@ void run_rack_link_scenario_tests(int *failures)
         link_watchdog_t lw;
         link_watchdog_init(&lw, 1000);
         link_watchdog_set_command_interval(&lw, 100);
-        TEST_ASSERT(link_watchdog_off_bypasses_limit(&lw) == false && link_watchdog_off_bypasses_limit(NULL) == false, "the heater-off order is counted like any other by default");
+        TEST_ASSERT(link_watchdog_off_bypasses_limit(&lw) == true && link_watchdog_off_bypasses_limit(NULL) == true, "the heater-off order is exempt from the interval by default");
         rack_decision_t d = decide(&lw, 1, 0, 200, 1000);
         TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 200, "a target is applied");
+        link_watchdog_set_off_bypasses_limit(&lw, false);
         d = decide(&lw, 2, 0, 0, 1005);
+        TEST_ASSERT(d.action == RACK_ACT_NONE && d.reply == RACK_REPLY_HELD_RATE && link_watchdog_off_bypasses_limit(&lw) == false, "with the exemption switched off a 0 inside the interval is held back like any other order");
         link_watchdog_set_off_bypasses_limit(&lw, true);
-        TEST_ASSERT(d.action == RACK_ACT_NONE && d.reply == RACK_REPLY_HELD_RATE && link_watchdog_off_bypasses_limit(&lw) == true, "by default a 0 inside the interval is held back; the exemption is turned on here");
         d = decide(&lw, 2, 0, 0, 1010);
         TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 0 && d.acknowledge == 1 && d.reply == RACK_REPLY_APPLIED, "a 0 ten milliseconds later is applied, not held back");
         d = decide(&lw, 3, 0, 210, 1020);

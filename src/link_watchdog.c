@@ -16,7 +16,7 @@ void link_watchdog_init(link_watchdog_t *lw, uint32_t timeout_ms)
     lw->timeout_ms = (timeout_ms == 0u) ? LINK_WATCHDOG_DEFAULT_TIMEOUT_MS : timeout_ms;
     lw->has_received_any_frame = false;
     lw->commands_only = false;
-    lw->off_bypasses_limit = false; // off after init, like the model of the protocol: nothing changes unless it is turned on
+    lw->off_bypasses_limit = true; // on after init, like the model of the protocol: the order that switches a heater off never waits
     for (uint8_t i = 0; i < LINK_WATCHDOG_TOOL_SLOTS; i++) {
         lw->last_seq_by_tool_id[i] = 0;
         lw->has_seq_by_tool_id[i] = false;
@@ -137,7 +137,7 @@ void link_watchdog_set_off_bypasses_limit(link_watchdog_t *lw, bool bypass)
 
 bool link_watchdog_off_bypasses_limit(const link_watchdog_t *lw)
 {
-    return lw == NULL ? false : lw->off_bypasses_limit; // a missing watchdog answers like the default
+    return lw == NULL ? true : lw->off_bypasses_limit; // a missing watchdog answers like the default
 }
 
 void link_watchdog_set_commands_only(link_watchdog_t *lw, bool commands_only)

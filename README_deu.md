@@ -28,7 +28,7 @@
 
 | | |
 |---|---|
-| Version | `0.2.9` |
+| Version | `0.3.0` |
 | Reifegrad | Funktionsfähig |
 | Tests | 802 |
 | Technik | C / STM32G4 / arm-none-eabi-gcc |

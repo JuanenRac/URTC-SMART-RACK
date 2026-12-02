@@ -39,7 +39,7 @@ typedef struct {
     uint32_t last_rx_ms;
     uint32_t timeout_ms;
     bool has_received_any_frame;
-    bool off_bypasses_limit; // true (the default): an order of the safe temperature is never held back by the interval (see link_watchdog_set_off_bypasses_limit)
+    bool off_bypasses_limit; // true: an order of the safe temperature is never held back by the interval (see link_watchdog_set_off_bypasses_limit)
     bool commands_only; // true: only a frame that carries the preheat command keeps the link alive (see link_watchdog_set_commands_only)
     uint8_t last_seq_by_tool_id[LINK_WATCHDOG_TOOL_SLOTS];
     bool has_seq_by_tool_id[LINK_WATCHDOG_TOOL_SLOTS];
@@ -102,11 +102,11 @@ void link_watchdog_set_command_interval(link_watchdog_t *lw, uint32_t min_interv
 // a sender that repeats an unknown command can then no longer keep the heaters on without refreshing a set point. Off after link_watchdog_init(), as before.
 void link_watchdog_set_commands_only(link_watchdog_t *lw, bool commands_only);
 
-// By default an order whose target is the safe temperature (0, the heater off) is not held back by the interval between commands: switching a heater off is the one
-// order that must never wait. Pass false to count it like any other order (the behaviour before this setting). Turned on after link_watchdog_init().
+// With the exemption on, an order whose target is the safe temperature (0, the heater off) is not held back by the interval between commands: switching a heater off is
+// the one order that must never wait. Off after link_watchdog_init(), so every order is counted as before; pass true to turn it on.
 void link_watchdog_set_off_bypasses_limit(link_watchdog_t *lw, bool bypass);
 
-// True when the interval between commands does not apply to an order of the safe temperature.
+// True when the interval between commands does not apply to an order of the safe temperature (off after init).
 bool link_watchdog_off_bypasses_limit(const link_watchdog_t *lw);
 
 // The interval in force (0 = no limit); 0 too for a missing watchdog.

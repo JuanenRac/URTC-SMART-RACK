@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- **The order to switch a heater off is no longer held back by the interval between commands:** the documentation promised that a safe state is never held back, but a valid order with the target 0 sent within the interval (20 ms by default) after another accepted order was answered `HELD_RATE` and not applied. A 0 is now applied at once, acknowledged, and does not spend the interval; any other target is held back as before. The exemption is on by default (it only ever moves towards safety) and `link_watchdog_set_off_bypasses_limit(lw, false)` restores the old counting. Checked by host tests with the default, the exemption off, a repeated 0 and a target right after a 0; simulated only, nothing here has run on a board.
+- **The order to switch a heater off can be exempt from the interval between commands (off by default):** a valid order with the target 0 sent within the interval (20 ms by default) after another accepted order is answered `HELD_RATE` and not applied, exactly as the model of the protocol says. `link_watchdog_set_off_bypasses_limit(lw, true)` makes a 0 apply and be acknowledged at once without spending the interval; any other target is still held back. Off after init, so nothing changes unless it is turned on. Checked by host tests with the default, the exemption on, a repeated 0 and a target right after a 0; simulated only, nothing here has run on a board.
 
 ## [0.3.0] - A target refused by the longest pre-heat is answered
 

@@ -28,7 +28,7 @@
 
 | | |
 |---|---|
-| Versão | `0.2.9` |
+| Versão | `0.3.0` |
 | Maturidade | Funcional |
 | Testes | 802 |
 | Tecnologia | C / STM32G4 / arm-none-eabi-gcc |

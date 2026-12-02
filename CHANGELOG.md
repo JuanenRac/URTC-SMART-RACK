@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.3.0] - A target refused by the longest pre-heat is answered
 
 - **A target refused by the longest pre-heat is answered "refused" instead of "applied":** when the pre-heat limit of a slot has run out (or the same tool is still cooling) the rack could say the order was applied and then ignore it; it now answers the new reason `PREHEAT_LIMIT` (9), which is not an acknowledgement. It is OFF by default (`RACK_REPLY_PREHEAT_LIMIT_ENABLED`, or `rack_main_set_reject_on_preheat_limit` at run time) so a host or an installed rack that does not know the code is not changed; a repeated sequence is still a repeat and a 0 still ends the latch. Host tests added for both settings, serial and CAN; not tried on a board.
 

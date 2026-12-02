@@ -16,6 +16,7 @@ void link_watchdog_init(link_watchdog_t *lw, uint32_t timeout_ms)
     lw->timeout_ms = (timeout_ms == 0u) ? LINK_WATCHDOG_DEFAULT_TIMEOUT_MS : timeout_ms;
     lw->has_received_any_frame = false;
     lw->commands_only = false;
+    lw->off_bypasses_limit = true;
     for (uint8_t i = 0; i < LINK_WATCHDOG_TOOL_SLOTS; i++) {
         lw->last_seq_by_tool_id[i] = 0;
         lw->has_seq_by_tool_id[i] = false;
@@ -125,6 +126,18 @@ void link_watchdog_set_command_interval(link_watchdog_t *lw, uint32_t min_interv
     for (uint8_t i = 0; i < LINK_WATCHDOG_TOOL_SLOTS; i++) {
         urtc_rate_limiter_init(&lw->command_rate_by_tool_id[i], min_interval_ms);
     }
+}
+
+void link_watchdog_set_off_bypasses_limit(link_watchdog_t *lw, bool bypass)
+{
+    if (lw != NULL) {
+        lw->off_bypasses_limit = bypass;
+    }
+}
+
+bool link_watchdog_off_bypasses_limit(const link_watchdog_t *lw)
+{
+    return lw == NULL ? true : lw->off_bypasses_limit; // a missing watchdog answers like the default
 }
 
 void link_watchdog_set_commands_only(link_watchdog_t *lw, bool commands_only)

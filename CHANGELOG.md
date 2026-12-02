@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **The order to switch a heater off is no longer held back by the interval between commands:** the documentation promised that a safe state is never held back, but a valid order with the target 0 sent within the interval (20 ms by default) after another accepted order was answered `HELD_RATE` and not applied. A 0 is now applied at once, acknowledged, and does not spend the interval; any other target is held back as before, and the model of the rack in the shared repository does the same. The exemption is on by default (it only ever moves towards safety) and `link_watchdog_set_off_bypasses_limit(lw, false)` restores the old counting. Checked by host tests with the default, the exemption off, a repeated 0 and a target right after a 0; simulated only, nothing here has run on a board.
+
 ## [0.3.0] - A target refused by the longest pre-heat is answered
 
 - **A target refused by the longest pre-heat is answered "refused" instead of "applied":** when the pre-heat limit of a slot has run out (or the same tool is still cooling) the rack could say the order was applied and then ignore it; it now answers the new reason `PREHEAT_LIMIT` (9), which is not an acknowledgement. It is OFF by default (`RACK_REPLY_PREHEAT_LIMIT_ENABLED`, or `rack_main_set_reject_on_preheat_limit` at run time) so a host or an installed rack that does not know the code is not changed; a repeated sequence is still a repeat and a 0 still ends the latch. Host tests added for both settings, serial and CAN; not tried on a board.

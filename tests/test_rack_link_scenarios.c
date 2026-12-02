@@ -200,4 +200,31 @@ void run_rack_link_scenario_tests(int *failures)
         d = decide(&lw, 3, 0, 220, 1122);
         TEST_ASSERT(d.action == RACK_ACT_SET_TARGET, "with the limit off, commands are applied at any rate");
     }
+
+    // --- the order to switch a heater off is never held back by the interval (and does not spend it) ---
+    {
+        link_watchdog_t lw;
+        link_watchdog_init(&lw, 1000);
+        link_watchdog_set_command_interval(&lw, 100);
+        TEST_ASSERT(link_watchdog_off_bypasses_limit(&lw) == true && link_watchdog_off_bypasses_limit(NULL) == true, "the heater-off order is exempt from the interval by default");
+        rack_decision_t d = decide(&lw, 1, 0, 200, 1000);
+        TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 200, "a target is applied");
+        link_watchdog_set_off_bypasses_limit(&lw, false);
+        d = decide(&lw, 2, 0, 0, 1005);
+        TEST_ASSERT(d.action == RACK_ACT_NONE && d.reply == RACK_REPLY_HELD_RATE && link_watchdog_off_bypasses_limit(&lw) == false, "with the exemption switched off a 0 inside the interval is held back like any other order");
+        link_watchdog_set_off_bypasses_limit(&lw, true);
+        d = decide(&lw, 2, 0, 0, 1010);
+        TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 0 && d.acknowledge == 1 && d.reply == RACK_REPLY_APPLIED, "a 0 ten milliseconds later is applied, not held back");
+        d = decide(&lw, 3, 0, 210, 1020);
+        TEST_ASSERT(d.action == RACK_ACT_NONE && d.reply == RACK_REPLY_HELD_RATE, "a new target right after is still held back: only the 0 is exempt");
+        d = decide(&lw, 3, 0, 210, 1100);
+        TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 210, "the 0 did not spend the interval: the target counts from the one applied at 1000");
+        d = decide(&lw, 4, 0, 0, 1101);
+        TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 0, "and a 0 after a target is applied at once");
+        d = decide(&lw, 4, 0, 0, 1102);
+        TEST_ASSERT(d.action == RACK_ACT_NONE && d.acknowledge == 1 && d.reply == RACK_REPLY_REPEAT, "a repeated 0 is still a repeat");
+
+        link_watchdog_set_off_bypasses_limit(&lw, false);
+        TEST_ASSERT(link_watchdog_off_bypasses_limit(&lw) == false, "the exemption can be switched off again");
+    }
 }

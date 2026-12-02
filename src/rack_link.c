@@ -72,7 +72,9 @@ static void decide_set_preheat(link_watchdog_t *lw, uint8_t seq, uint8_t tool, r
     // A command that would be applied is held back when the same tool had one accepted less than the configured interval ago (a flood). It changes nothing and is not
     // acknowledged: the frame still proved the link alive (noted before), its sequence is not spent, and the sender's next frame after the interval is obeyed. The refusals
     // above are never throttled: a safe state is always applied.
-    if (!link_watchdog_allow_command(lw, tool, now_ms)) {
+    // An order of the safe temperature (the heater off) is never held back, unless that was switched off: it changes nothing but towards safety and it does not spend the interval.
+    const bool is_off_order = command->target_temp_c == preheat_safe_state_temp_c() && link_watchdog_off_bypasses_limit(lw);
+    if (!is_off_order && !link_watchdog_allow_command(lw, tool, now_ms)) {
         out->reply = RACK_REPLY_HELD_RATE;
         return;
     }

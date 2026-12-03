@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The software bench no longer lets a short answer or a missing step pass unnoticed:** the comparison with the Python model stopped at the shorter of the two lists, so a model that answered fewer steps than the firmware was never reported; it now says so. The reader of the virtual rack's output refuses answers printed after its last step marker, and a CAN reply too short to hold its code is named instead of raising an index error. Eight new tests cover the check byte (the published CRC-8 value), the sequence wrap, the path given to WSL, the hex form of bursts and CAN frames, and the five-problem limit of the report.
+
 - **The order to switch a heater off is no longer held back by the interval between commands:** the documentation promised that a safe state is never held back, but a valid order with the target 0 sent within the interval (20 ms by default) after another accepted order was answered `HELD_RATE` and not applied. A 0 is now applied at once, acknowledged, and does not spend the interval; any other target is held back as before, and the model of the rack in the shared repository does the same. The exemption is on by default (it only ever moves towards safety) and `link_watchdog_set_off_bypasses_limit(lw, false)` restores the old counting. Checked by host tests with the default, the exemption off, a repeated 0 and a target right after a 0; simulated only, nothing here has run on a board.
 
 ## [0.3.0] - A target refused by the longest pre-heat is answered

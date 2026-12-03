@@ -31,6 +31,50 @@ class FramesTests(unittest.TestCase):
         self.assertEqual(bench.reason_of(("S", serial_reply)), "temp_out_of_range")
 
 
+class ReadingEdgeTests(unittest.TestCase):
+    def test_the_check_byte_is_the_crc_8_of_the_protocol(self):
+        self.assertEqual(bench.crc8(b""), 0)
+        self.assertEqual(bench.crc8(b"123456789"), 0xF4)   # the published check value of CRC-8 with the polynomial 0x07
+
+    def test_the_sequence_number_wraps_to_one_byte(self):
+        self.assertEqual(bench.frame(0x105, 1)[2], 0x05)
+        self.assertEqual(bench.set_preheat_can(0x1FF, 0, 0)[3], 0xFF)
+
+    def test_a_reply_too_short_to_hold_its_code_is_named_not_a_crash(self):
+        self.assertEqual(bench.reason_of(("C", bytes([1, 0]))), "code-1")
+        self.assertEqual(bench.reason_of(("S", bytes(5))), "code-1")
+        self.assertEqual(bench.reason_of(("C", bytes([1, 0, 200]))), "code200")
+
+    def test_the_path_given_to_wsl_is_a_mount_path_for_a_drive_and_unchanged_otherwise(self):
+        self.assertEqual(bench._wsl_path("/tmp/x"), "/tmp/x")
+        with mock.patch.object(os.path, "splitdrive", return_value=("C:", "\\a\\b")), mock.patch.object(os, "sep", "\\"):
+            self.assertEqual(bench._wsl_path("C:\\a\\b"), "/mnt/c/a/b")
+
+    def test_a_burst_or_a_can_frame_writes_its_bytes_in_hex_and_the_identifier_without_padding(self):
+        lines = bench.script_of([bench.burst(5, b"\x01\xff"), bench.can(6, b"\x00", 0x1AB)]).splitlines()
+        self.assertIn("B 01ff", lines)
+        self.assertIn("C 1ab 00", lines)
+
+    def test_answers_printed_after_the_last_marker_are_an_error(self):
+        with self.assertRaises(RuntimeError):
+            bench.parse_output("M 0\nS a502\n", 1)
+        with self.assertRaises(RuntimeError):
+            bench.parse_output("M 0\nQ link 1\nQ 0 1 0 1 200 0\n", 1)
+
+    def test_a_model_that_answers_fewer_steps_than_the_firmware_is_reported(self):
+        step = bench.Step(replies=[], slots=[], link_lost=False)
+        found = bench.compare("x", [step, step], [step], [bench.tick(0), bench.tick(1)])
+        self.assertEqual(len(found), 1)
+        self.assertIn("2 steps", found[0])
+
+    def test_a_burst_longer_than_the_ring_is_not_compared_and_the_report_stops_at_five_problems(self):
+        a = bench.Step(replies=[("C", bytes([1, 0, 0]))], slots=[], link_lost=False)
+        b = bench.Step(replies=[("C", bytes([1, 0, 1]))], slots=[], link_lost=False)
+        long_burst = bench.burst(0, bytes(41))
+        self.assertEqual(bench.compare("x", [a], [b], [long_burst]), [])
+        self.assertEqual(len(bench.compare("x", [a] * 9, [b] * 9, [bench.tick(i) for i in range(9)])), 5)
+
+
 class ScriptTests(unittest.TestCase):
     def test_every_event_is_a_clock_line_a_command_a_state_request_and_a_marker(self):
         events = [bench.slot(0, 1, 19, 2), bench.serial(10, b"\xa5\x02"), bench.can(20, bytes(8)), bench.tick(30)]

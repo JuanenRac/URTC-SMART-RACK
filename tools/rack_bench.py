@@ -145,7 +145,7 @@ class Step:
 
 def reason_of(reply: tuple[str, bytes]) -> str:
     kind, data = reply
-    code = data[2] if kind == "C" else data[7] if len(data) >= 9 else -1
+    code = (data[2] if len(data) >= 3 else -1) if kind == "C" else data[7] if len(data) >= 9 else -1
     return REPLY_CODES[code] if 0 <= code < len(REPLY_CODES) else f"code{code}"
 
 
@@ -172,6 +172,8 @@ def parse_output(text: str, count: int) -> list[Step]:
             current = Step()
         else:
             raise RuntimeError(f"the virtual rack printed a line that is not part of its protocol: {line!r}")
+    if current.replies or current.slots:
+        raise RuntimeError("the virtual rack printed answers after its last step marker")
     if len(steps) != count:
         raise RuntimeError(f"the virtual rack answered {len(steps)} of {count} steps")
     return steps
@@ -250,6 +252,8 @@ def model_steps(rack_sim: Any, events: list[Event]) -> list[Step]:
 
 def compare(name: str, firmware: list[Step], model: list[Step], events: list[Event]) -> list[str]:
     problems: list[str] = []
+    if len(firmware) != len(model):
+        problems.append(f"{name}: the firmware answered {len(firmware)} steps and the model {len(model)}")
     for index, (a, b) in enumerate(zip(firmware, model)):
         if events[index].kind == "burst" and len(events[index].data) > 40:
             continue        # a burst longer than the receive ring loses bytes by design; the model has no ring

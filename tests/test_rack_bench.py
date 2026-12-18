@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The software bench of the rack (tools/rack_bench.py): the scripts it writes, how it reads the answers, and the run against the virtual rack when a compiler is there."""
 import contextlib
 import io

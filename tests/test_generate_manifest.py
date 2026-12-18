@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """generate_manifest.py: the version comes from the source, only that version is indexed, and the checksums are those of the shipped bytes."""
 import hashlib
 import importlib.util

@@ -28,7 +28,7 @@
 
 | | |
 |---|---|
-| Version | `0.3.1` |
+| Version | `0.3.2` |
 | Reifegrad | Funktionsfähig |
 | Tests | 811 |
 | Technik | C / STM32G4 / arm-none-eabi-gcc |

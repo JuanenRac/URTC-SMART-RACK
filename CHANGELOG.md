@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The software bench of the rack is tested at its edges:** how the output of the virtual rack is read and refused, how it is built (with and without a compiler, through WSL on Windows) and run, how the Python model is found and played, and what the expectations of a scenario and the stop at the end of the preheat time say when the rack does not meet them. 20 new tests; the count of the host assertions of the C suites is unchanged, and the README files state 10 Python test files with 90 tests.
+
 ### Changed
 
 - The README now starts with the name and e-mail of the author.

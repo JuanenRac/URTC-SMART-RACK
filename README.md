@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Version | `0.3.2` |
+| Version | `0.3.3` |
 | Maturity | Functional |
 | Tests | 811 |
 | Stack | C / STM32G4 / arm-none-eabi-gcc |

@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| 版本 | `0.3.2` |
+| 版本 | `0.3.3` |
 | 成熟度 | 可用 |
 | 测试 | 811 |
 | 技术栈 | C / STM32G4 / arm-none-eabi-gcc |

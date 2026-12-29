@@ -33,7 +33,10 @@
 #define HEAD_LINK_ID_HOTAIR_CMD 0x1E0u
 
 
-#define HEAD_LINK_DEFAULT_REFRESH_MS 1000u
+// The head switches its heater off when the setpoint is not repeated within its 250 ms communication watchdog: the refresh stays well inside it, so that one lost frame is
+// survived, and a longer configured value is cut down to the limit.
+#define HEAD_LINK_DEFAULT_REFRESH_MS 100u
+#define HEAD_LINK_MAX_REFRESH_MS 100u
 #define HEAD_LINK_DEFAULT_HOTAIR_BLOWER_DUTY 128u
 #define HEAD_LINK_DEFAULT_COUNTERS_PERIOD_MS 60000u
 

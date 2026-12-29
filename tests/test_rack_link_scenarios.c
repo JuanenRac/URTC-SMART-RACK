@@ -222,7 +222,8 @@ void run_rack_link_scenario_tests(int *failures)
         d = decide(&lw, 4, 0, 0, 1101);
         TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 0, "and a 0 after a target is applied at once");
         d = decide(&lw, 4, 0, 0, 1102);
-        TEST_ASSERT(d.action == RACK_ACT_NONE && d.acknowledge == 1 && d.reply == RACK_REPLY_REPEAT, "a repeated 0 is still a repeat");
+        d = decide(&lw, 1, 0, 0, 1103);
+        TEST_ASSERT(d.action == RACK_ACT_SET_TARGET && d.temp_c == 0 && d.acknowledge == 1 && d.reply == RACK_REPLY_REPEAT, "a 0 with a repeated or an older sequence number still switches the heater off");
 
         link_watchdog_set_off_bypasses_limit(&lw, false);
         TEST_ASSERT(link_watchdog_off_bypasses_limit(&lw) == false, "the exemption can be switched off again");

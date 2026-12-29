@@ -62,6 +62,16 @@ static void decide_set_preheat(link_watchdog_t *lw, uint8_t seq, uint8_t tool, r
         }
         return;
     }
+    // An order to switch a heater off is applied whatever its sequence number says: a sender that restarted and counts from zero again must not be left with a heater on. The
+    // number already recorded is kept, so an old frame still cannot bring a target back.
+    if (command->target_temp_c == preheat_safe_state_temp_c() && !link_watchdog_is_sequence_new(lw, tool, seq)) {
+        out->action = RACK_ACT_SET_TARGET;
+        out->tool_id = tool;
+        out->temp_c = command->target_temp_c;
+        out->acknowledge = 1;
+        out->reply = RACK_REPLY_REPEAT;
+        return;
+    }
     // A repeat of what was already applied (or a stale or reordered frame) is acknowledged without spending the interval: nothing to apply again, and the sender may stop
     // resending.
     if (!link_watchdog_is_sequence_new(lw, tool, seq)) {

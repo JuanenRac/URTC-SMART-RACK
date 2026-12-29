@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The setpoint of the head is repeated inside its communication watchdog:** the rack sent it again once a second while the head switches its heater off after 250 ms without it. It is now sent every 100 ms, and a longer configured refresh is cut down to 100 ms.
+- **A heater-off order is applied whatever its sequence number says:** an order of 0 that looked like a repeat or an old frame was acknowledged and dropped. It is applied now and the recorded sequence number stays, so an old frame still cannot bring a target back.
+
 ## [0.3.3] - The software bench of the rack tested at its edges
 
 - **The software bench of the rack is tested at its edges:** how the output of the virtual rack is read and refused, how it is built (with and without a compiler, through WSL on Windows) and run, how the Python model is found and played, and what the expectations of a scenario and the stop at the end of the preheat time say when the rack does not meet them. 20 new tests; the count of the host assertions of the C suites is unchanged, and the README files state 10 Python test files with 90 tests.

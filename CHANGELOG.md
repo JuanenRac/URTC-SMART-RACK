@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **README:** it says the setpoint of the head is sent again every 100 ms, as the code does.
+
 - **The setpoint of the head is repeated inside its communication watchdog:** the rack sent it again once a second while the head switches its heater off after 250 ms without it. It is now sent every 100 ms, and a longer configured refresh is cut down to 100 ms.
 - **A heater-off order is applied whatever its sequence number says:** an order of 0 that looked like a repeat or an old frame was acknowledged and dropped. It is applied now and the recorded sequence number stays, so an old frame still cannot bring a target back.
 

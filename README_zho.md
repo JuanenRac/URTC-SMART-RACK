@@ -137,7 +137,7 @@ flowchart TB
 
 * **机架的串行帧：** 版本 2，与总线一样采用大端序，使用 URTC-COMMON 提供的 CRC-8（`src/urtc_crc8.h`、`src/urtc_frame.h`）；`protocol.c` 负责解析和编码，`rack_deframer.c` 在字节流中找出帧（丢字节后重新同步，超时后丢弃半个帧），`rack_link.c` 决定如何处理每一帧。格式见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 * **命令的 CAN 形式：** `rack_can.c`（八个数据字节，温度为大端序）。目前还没有板卡承载它：机架的帧还不是 CAN 帧。
-* **与 URTC 共用：** 5 位工具 ID（`tool_id.c`）以及记录每个实体头使用情况的计数器 `0x1AA` / `0x1AB`（`rack_units.c`）。帧层必须复现的向量来自 URTC-COMMON（`conformance/rack_vectors.json`）。机架对工具头发出的帧以及读取应答的方式（两个查询 `0x110` 和 `0x1AA`，烙铁设定值 `0x130` 和热风设定值 `0x1E0`，在指令有效期间每秒重发）位于 `head_link.c`，已在电脑上测试；还没有带收发器的机架板发送它们。
+* **与 URTC 共用：** 5 位工具 ID（`tool_id.c`）以及记录每个实体头使用情况的计数器 `0x1AA` / `0x1AB`（`rack_units.c`）。帧层必须复现的向量来自 URTC-COMMON（`conformance/rack_vectors.json`）。机架对工具头发出的帧以及读取应答的方式（两个查询 `0x110` 和 `0x1AA`，烙铁设定值 `0x130` 和热风设定值 `0x1E0`，在指令有效期间每 100 ms 重发）位于 `head_link.c`，已在电脑上测试；还没有带收发器的机架板发送它们。
 * **对命令的应答：** 每个格式正确的帧都会得到一个应答帧，即确认，或在一个字节中带原因的拒绝（长度错误、槽位中没有工具、温度超过上限、无效工具、没有加热器、因来得太早而被暂缓、未知命令）；`rack_reply_encode()` 负责写出，主机测试把它与 URTC-COMMON 的共享向量逐字节比较，因此固件与程序的模型不会各走各的。URTC-TESTER 和 URTC-WEB-STUDIO 的模拟机架试验台会读取它；板卡上还没有传输通道发送它。3D 打印机热端只有在计划配置中设置了 `printer_target_c` 时才会预热（默认 0，并限制在该工具 310 度的上限内）。
 
 ## 🚀 快速开始

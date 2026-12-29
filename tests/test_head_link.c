@@ -70,22 +70,22 @@ static void test_the_setpoint_is_sent_again_while_the_order_stands(int *failures
     head_setpoint_state_t state;
     head_link_setpoint_reset(&state);
     TEST_ASSERT(head_link_setpoint_due(&config, &state, 200u, 5000u), "the first one goes at once");
-    TEST_ASSERT(!head_link_setpoint_due(&config, &state, 200u, 5500u), "not again before the refresh time");
+    TEST_ASSERT(!head_link_setpoint_due(&config, &state, 200u, 5050u), "not again before the refresh time");
     TEST_ASSERT(head_link_setpoint_due(&config, &state, 200u, 5000u + HEAD_LINK_DEFAULT_REFRESH_MS), "again when the refresh time has passed");
-    TEST_ASSERT(head_link_setpoint_due(&config, &state, 150u, 6100u), "a changed target goes at once");
-    TEST_ASSERT(head_link_setpoint_due(&config, &state, 0u, 6200u), "a target of 0 goes at once too (cool)");
-    TEST_ASSERT(!head_link_setpoint_due(&config, &state, 0u, 6300u) && head_link_setpoint_due(&config, &state, 0u, 7200u), "and is refreshed as the others");
+    TEST_ASSERT(head_link_setpoint_due(&config, &state, 150u, 5110u), "a changed target goes at once");
+    TEST_ASSERT(head_link_setpoint_due(&config, &state, 0u, 5120u), "a target of 0 goes at once too (cool)");
+    TEST_ASSERT(!head_link_setpoint_due(&config, &state, 0u, 5130u) && head_link_setpoint_due(&config, &state, 0u, 5220u), "and is refreshed as the others");
     head_link_setpoint_reset(&state);
-    TEST_ASSERT(head_link_setpoint_due(&config, &state, 0u, 7201u), "after a reset (the head left, the link was lost) the next one goes at once");
+    TEST_ASSERT(head_link_setpoint_due(&config, &state, 0u, 5221u), "after a reset (the head left, the link was lost) the next one goes at once");
     head_link_setpoint_reset(&state);
     TEST_ASSERT(head_link_setpoint_due(&config, &state, 100u, 0xFFFFFF00u), "near the end of the clock");
-    TEST_ASSERT(!head_link_setpoint_due(&config, &state, 100u, 0xFFFFFF00u + 500u), "the time before the wrap");
+    TEST_ASSERT(!head_link_setpoint_due(&config, &state, 100u, 0xFFFFFF00u + 50u), "the time before the wrap");
     TEST_ASSERT(head_link_setpoint_due(&config, &state, 100u, (uint32_t)(0xFFFFFF00u + HEAD_LINK_DEFAULT_REFRESH_MS)), "a refresh across the wrap of the clock is still found");
     TEST_ASSERT(!head_link_setpoint_due(NULL, &state, 1u, 0u) && !head_link_setpoint_due(&config, NULL, 1u, 0u), "a missing argument sends nothing");
-    config.setpoint_refresh_ms = 250u;
+    config.setpoint_refresh_ms = 10000u;
     head_link_setpoint_reset(&state);
     head_link_setpoint_due(&config, &state, 80u, 1000u);
-    TEST_ASSERT(head_link_setpoint_due(&config, &state, 80u, 1250u), "the refresh time is the configured one, not a constant");
+    TEST_ASSERT(HEAD_LINK_DEFAULT_REFRESH_MS <= 100u && head_link_setpoint_due(&config, &state, 80u, 1100u), "the refresh stays inside the watchdog of the head, whatever is configured");
 }
 
 void run_head_link_tests(int *failures)

@@ -91,7 +91,8 @@ bool head_link_setpoint_due(const head_link_config_t *config, head_setpoint_stat
     if (config == NULL || state == NULL) {
         return false;
     }
-    const bool due = !state->sent_once || state->last_target_c != target_c || (uint32_t)(now_ms - state->last_sent_ms) >= config->setpoint_refresh_ms;
+    const uint32_t refresh_ms = config->setpoint_refresh_ms < HEAD_LINK_MAX_REFRESH_MS ? config->setpoint_refresh_ms : HEAD_LINK_MAX_REFRESH_MS;
+    const bool due = !state->sent_once || state->last_target_c != target_c || (uint32_t)(now_ms - state->last_sent_ms) >= refresh_ms;
     if (due) {
         state->sent_once = true;
         state->last_target_c = target_c;

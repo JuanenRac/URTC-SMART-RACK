@@ -59,10 +59,10 @@ bool rack_inventory_set_slot_tool(rack_inventory_t *inv, uint8_t slot, uint8_t t
 // elsewhere is moved. With serial 0 this is rack_inventory_set_slot_tool(): the type alone is the identity.
 bool rack_inventory_set_slot_unit(rack_inventory_t *inv, uint8_t slot, uint8_t tool_id, uint8_t serial);
 
-// Same, for a head whose serial number is known. The identity of a head is its type plus its serial number, so the same type with
-// another serial number is another head and stays where it is; the same head (or a head of that type of unknown serial) racked
-// elsewhere is moved. With serial 0 this is rack_inventory_set_slot_tool(): the type alone is the identity.
-bool rack_inventory_set_slot_unit(rack_inventory_t *inv, uint8_t slot, uint8_t tool_id, uint8_t serial);
+// For a reading taken AT the slot (its own jumpers, or the head in it): it says what is in this slot and nothing about the others, so
+// two heads of one type without a serial number stay where each was read. A head that left a slot is taken out by the presence
+// sensors (rack_inventory_reconcile) or by its own silence.
+bool rack_inventory_set_slot_seen(rack_inventory_t *inv, uint8_t slot, uint8_t tool_id);
 
 // Real, range-checked read - an out-of-range slot returns false rather
 // than reading past the array (fail closed, matching this project's own

@@ -120,6 +120,33 @@ void run_preheat_limit_tests(int *failures)
     link_watchdog_note_frame_received(&lw, 6000);
     TEST_ASSERT(rack_app_apply_decision_limited(&inv, &pl, &iron200, 6000) && target_of(&inv, TOOL_ID_SOLDERING_IRON) == 200, "the host can pre-heat again once the link is back");
 
+    // A link that drops and comes back does not give the pre-heat a new budget.
+    preheat_limit_init(&pl, 10u * MINUTE);
+    rack_inventory_set_preheat_target(&inv, TOOL_ID_SOLDERING_IRON, 0);
+    link_watchdog_init(&lw, 1000);
+    (void)rack_app_apply_decision_limited(&inv, &pl, &iron200, 0);
+    link_watchdog_note_frame_received(&lw, 0);
+    (void)rack_app_tick_limited(&inv, &lw, &pl, 9u * MINUTE);
+    link_watchdog_note_frame_received(&lw, 9u * MINUTE + 1000u);
+    (void)rack_app_apply_decision_limited(&inv, &pl, &iron200, 9u * MINUTE + 1000u);
+    link_watchdog_note_frame_received(&lw, 10u * MINUTE);
+    (void)rack_app_tick_limited(&inv, &lw, &pl, 10u * MINUTE);
+    TEST_ASSERT(target_of(&inv, TOOL_ID_SOLDERING_IRON) == 0 && preheat_limit_is_expired(&pl, 0), "the clock of before the link loss still counts");
+
+    // A slot that stayed cold for the whole forgetting time starts a new clock.
+    preheat_limit_init(&pl, 10u * MINUTE);
+    rack_inventory_set_preheat_target(&inv, TOOL_ID_SOLDERING_IRON, 0);
+    link_watchdog_init(&lw, 1000);
+    (void)rack_app_apply_decision_limited(&inv, &pl, &iron200, 0);
+    link_watchdog_note_frame_received(&lw, 0);
+    (void)rack_app_tick_limited(&inv, &lw, &pl, 5u * MINUTE);
+    (void)rack_app_tick_limited(&inv, &lw, &pl, 5u * MINUTE + RACK_PREHEAT_FORGET_MS);
+    link_watchdog_note_frame_received(&lw, 7u * MINUTE);
+    (void)rack_app_apply_decision_limited(&inv, &pl, &iron200, 7u * MINUTE);
+    link_watchdog_note_frame_received(&lw, 10u * MINUTE);
+    (void)rack_app_tick_limited(&inv, &lw, &pl, 10u * MINUTE);
+    TEST_ASSERT(target_of(&inv, TOOL_ID_SOLDERING_IRON) == 200, "a pre-heat forgotten after a long cold starts its own clock");
+
     // The limit can be turned off from the configuration: then only the link watchdog and the per-tool ceilings bound the heater.
     preheat_limit_init(&pl, PREHEAT_LIMIT_OFF);
     rack_inventory_set_preheat_target(&inv, TOOL_ID_SOLDERING_IRON, 0);

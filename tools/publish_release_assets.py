@@ -16,7 +16,10 @@ and consistent with urtc.project.json, then prints the exact
                                            [--repo OWNER/NAME] [--json]
 
 Two layouts are understood:
-  * firmware_manifest.json present (the URTC controller firmware): every
+  * firmware_manifest.json of one project (what generate_manifest.py writes):
+    its .bin and .hex, the .sha256 sidecar and the manifest itself; the version
+    and the sha256 it states must be those of the project and of the file;
+  * firmware_manifest.json with components (the URTC controller firmware): every
     component's .bin and .hex, its .sha256 and .bin.manifest.json (sha256,
     crc32 and, for application images, the hmac_sha256 the flashers transport),
     plus firmware_manifest.json itself;
@@ -65,10 +68,47 @@ def repo_slug(root: Path, name: str) -> str:
     return f"{match.group(1)}/{match.group(2)}" if match else f"{DEFAULT_OWNER}/{name}"
 
 
-def collect_with_index(fw_dir: Path, with_elf: bool, problems: list[str]) -> list[Path]:
+def collect_one_project(fw_dir: Path, index: dict, version: str, with_elf: bool, problems: list[str]) -> list[Path]:
+    """The manifest generate_manifest.py writes: one project, its version and its files."""
+    if index.get("version") != version:
+        problems.append(f"firmware_manifest.json is of version {index.get('version')}, the project is {version} (build again)")
+    entries = index.get("files") or {}
+    image_entry = entries.get("bin")
+    if not image_entry:
+        problems.append("firmware_manifest.json names no image")
+        return []
+    image = fw_dir / str(image_entry.get("filename"))
+    if not image.is_file():
+        problems.append(f"{image.name} is missing")
+        return []
+    digest = sha256_of(image)
+    if image_entry.get("sha256") != digest:
+        problems.append(f"sha256 in firmware_manifest.json does not match {image.name}")
+    if f"_v{version}." not in image.name:
+        problems.append(f"file name {image.name} does not carry version {version}")
+    sidecar = fw_dir / (image.name + ".sha256")
+    if not sidecar.is_file():
+        sidecar.write_text(f"{digest}  {image.name}\n", encoding="utf-8")
+    elif not sidecar.read_text(encoding="utf-8").startswith(digest):
+        problems.append(f"{sidecar.name} does not match {image.name}")
+    wanted = [image, fw_dir / (image.stem + ".hex"), sidecar]
+    if with_elf:
+        wanted.append(fw_dir / (image.stem + ".elf"))
+    for path in wanted:
+        if not path.is_file():
+            problems.append(f"{path.name} is missing")
+    return [path for path in wanted if path.is_file()] + [fw_dir / "firmware_manifest.json"]
+
+
+def collect_with_index(fw_dir: Path, version: str, with_elf: bool, problems: list[str]) -> list[Path]:
     index = json.loads((fw_dir / "firmware_manifest.json").read_text(encoding="utf-8"))
+    if "schema" in index or "files" in index:
+        return collect_one_project(fw_dir, index, version, with_elf, problems)
+    if not index.get("components"):
+        problems.append("firmware_manifest.json names no image")
+        return []
     files: list[Path] = []
-    for key, component in index.get("components", {}).items():
+    for key, component in index["components"].items():
         bin_name = component["files"]["bin"]["filename"]
         image = fw_dir / bin_name
         sidecar = fw_dir / (bin_name + ".sha256")
@@ -130,7 +170,7 @@ def build_plan(root: Path, fw_dir: Path, with_elf: bool, repo: str | None) -> di
         problems.append(f"{fw_dir} does not exist (run build_firmware.sh without URTC_CI)")
         files: list[Path] = []
     elif (fw_dir / "firmware_manifest.json").is_file():
-        files = collect_with_index(fw_dir, with_elf, problems)
+        files = collect_with_index(fw_dir, version, with_elf, problems)
     else:
         files = collect_single(fw_dir, version, with_elf, problems)
     slug = repo or repo_slug(root, name)

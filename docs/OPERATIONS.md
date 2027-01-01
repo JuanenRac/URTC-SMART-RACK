@@ -65,6 +65,10 @@ the logic decides", not "what a real rack does".
 - Simulated vs physical: today the ID comes from whatever the caller passes
   in. Reading real jumpers or F-RAM needs the PCB.
 
+## Known limit: the frames to the head are not addressed
+
+The rack's orders to a head carry no address of the head, so on a bus shared by several heads they cannot be told apart. Use one head per bus segment.
+
 ## Pre-heat ("Smart Idle")
 
 Pre-heating starts only when an anticipated swap is within the configured
@@ -81,8 +85,10 @@ dead one. `preheat_limit.c` bounds it. Per slot, the clock starts when the targe
 from 0 to something above 0; resending the target or raising it does not restart it.
 When the limit (10 minutes unless configured) is reached, the target goes to 0 and the slot
 is latched: a target above 0 is refused until the host sends a target of 0 or the tool in
-the slot is replaced (a swap). A lost link, an emptied slot or another tool in the slot end
-the pre-heat without a latch. The limit is part of the configuration table above and can be
+the slot is replaced (a swap). A 0 from the host, an emptied slot or another tool in the slot end
+the pre-heat without a latch. A lost link switches the heater off but keeps the clock, so a link that
+drops and comes back does not buy a new budget; the clock is forgotten after the slot stayed cold for
+60 s (`RACK_PREHEAT_FORGET_MS`). A target for a tool that is not in the rack is refused (tool absent). The limit is part of the configuration table above and can be
 turned off (`PREHEAT_LIMIT_OFF`), in which case only the link watchdog and the per-tool
 ceilings bound the heater. `rack_app_apply_decision_limited()` and
 `rack_app_tick_limited()` use it; the two functions without "limited" apply no limit.

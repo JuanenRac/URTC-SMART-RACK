@@ -105,7 +105,7 @@ class BuildTests(unittest.TestCase):
 class FakeRack:
     """What urtc_common.rack_sim.SimulatedRack gives, as far as the bench reads it."""
 
-    def __init__(self) -> None:
+    def __init__(self, **_options) -> None:
         self.slots = [types.SimpleNamespace(occupied=True, tool_id=0, serial=9, target_c=150), types.SimpleNamespace(occupied=False, tool_id=5, serial=1, target_c=0)]
         self.expired = {1}
         self.seen: list[tuple] = []

@@ -120,6 +120,22 @@ static void preheat_limit_reply_scenarios(int *failures)
     }
 }
 
+// A target for a tool that is not in the rack heats nothing and the host is told so; an order to switch it off is answered as before.
+static void absent_tool_reply_scenarios(int *failures)
+{
+    rack_ctx_t ctx;
+    last_reply_t last = {0xEEu, 0xEEu};
+    uint8_t data[8];
+    fresh_rack(&ctx);
+    (void)rack_can_encode_set_preheat(1, TOOL_ID_HOTAIR_REWORK, 300, data);
+    rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+    TEST_ASSERT(last.code == RACK_REPLY_TOOL_ABSENT && last.acknowledge == 0u, "a target for a tool that is not racked is refused");
+    (void)rack_can_encode_set_preheat(2, TOOL_ID_HOTAIR_REWORK, 0, data);
+    (void)rack_main_set_time(&ctx, 100u);
+    rack_main_on_can(&ctx, RACK_CAN_ID_SET_PREHEAT, data, 8, keep_reply, &last);
+    TEST_ASSERT(last.code == RACK_REPLY_APPLIED && last.acknowledge == 1u, "an order to switch off is answered as before");
+}
+
 static void fault_scenarios(int *failures)
 {
     rack_ctx_t ctx;
@@ -261,4 +277,5 @@ void run_rack_main_loop_tests(int *failures)
 
     fault_scenarios(failures);
     preheat_limit_reply_scenarios(failures);
+    absent_tool_reply_scenarios(failures);
 }

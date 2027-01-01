@@ -89,6 +89,36 @@ class PublishPlanTests(unittest.TestCase):
         plan = pra.build_plan(self.root, self.fw, False, "o/r")
         self.assertTrue(plan["problems"])
 
+    def test_the_manifest_of_generate_manifest_is_listed_and_checked(self):
+        spec = importlib.util.spec_from_file_location("rack_generate_manifest_for_publish", ROOT / "generate_manifest.py")
+        assert spec is not None and spec.loader is not None
+        gen = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gen)
+        (self.root / "src").mkdir()
+        (self.root / "src" / "firmware_common.h").write_text(
+            "#define FIRMWARE_VERSION_MAJOR 1\n#define FIRMWARE_VERSION_MINOR 2\n#define FIRMWARE_VERSION_PATCH 3\n#define FIRMWARE_VERSION_BUILD 0\n",
+            encoding="utf-8")
+        image = self.fw / "URTC_SMART_RACK_FIRMWARE_v1.2.3.bin"
+        image.write_bytes(b"rack")
+        (self.fw / "URTC_SMART_RACK_FIRMWARE_v1.2.3.hex").write_text(":00000001FF\n")
+        (self.fw / "firmware_manifest.json").write_text(json.dumps(gen.build_manifest(self.root, self.fw, {"SOURCE_DATE_EPOCH": "1"})))
+        plan = pra.build_plan(self.root, self.fw, False, "o/r")
+        self.assertEqual(plan["problems"], [])
+        self.assertEqual(sorted(Path(p).name for p in plan["files"]),
+                         ["URTC_SMART_RACK_FIRMWARE_v1.2.3.bin", "URTC_SMART_RACK_FIRMWARE_v1.2.3.bin.sha256",
+                          "URTC_SMART_RACK_FIRMWARE_v1.2.3.hex", "firmware_manifest.json"])
+        image.write_bytes(b"changed")
+        plan = pra.build_plan(self.root, self.fw, False, "o/r")
+        self.assertTrue(any("does not match" in p for p in plan["problems"]))
+        (self.root / "urtc.project.json").write_text(json.dumps({"name": "URTC", "version": "9.9.9"}))
+        plan = pra.build_plan(self.root, self.fw, False, "o/r")
+        self.assertTrue(any("build again" in p for p in plan["problems"]))
+
+    def test_a_manifest_that_names_no_image_is_a_problem(self):
+        self.write_index({})
+        plan = pra.build_plan(self.root, self.fw, False, "o/r")
+        self.assertTrue(any("names no image" in p for p in plan["problems"]))
+
     def test_missing_folder_is_a_problem(self):
         plan = pra.build_plan(self.root, self.root / "nowhere", False, "o/r")
         self.assertTrue(plan["problems"])

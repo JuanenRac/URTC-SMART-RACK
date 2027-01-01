@@ -135,6 +135,9 @@ void run_free_tool_tests(int *failures)
                     "unassigned jumpers give no identity");
         TEST_ASSERT(!free_tool_bank_step(&bank, &cfg, &inv, 3, 0u, NULL, 0, &event), "and are never asked");
         TEST_ASSERT(free_tool_bank_set_jumpers(&bank, &inv, RACK_INVENTORY_MAX_SLOTS, 0x00) == FREE_TOOL_KIND_INVALID, "a slot out of range is refused");
+        // Two jumper heads of one type, without a serial number, stay where each was read.
+        (void)free_tool_bank_set_jumpers(&bank, &inv, 5, 0x0A);
+        TEST_ASSERT(inv.slots[1].occupied && inv.slots[5].occupied && inv.slots[1].tool_id == inv.slots[5].tool_id, "reading one slot does not empty another");
         // A head swapped for a jumper head in the same slot leaves free mode.
         (void)free_tool_bank_set_jumpers(&bank, &inv, 4, 0x1F);
         (void)free_tool_bank_set_jumpers(&bank, &inv, 4, 0x05);

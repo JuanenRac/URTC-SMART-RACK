@@ -74,6 +74,19 @@ bool rack_inventory_set_slot_unit(rack_inventory_t *inv, uint8_t slot, uint8_t t
     return true;
 }
 
+bool rack_inventory_set_slot_seen(rack_inventory_t *inv, uint8_t slot, uint8_t tool_id)
+{
+    if (inv == NULL || slot >= RACK_INVENTORY_MAX_SLOTS || (tool_id_is_present(tool_id) && !tool_id_is_valid_urtc(tool_id))) {
+        return false;
+    }
+    const bool present = tool_id_is_present(tool_id);
+    inv->slots[slot].occupied = present;
+    inv->slots[slot].tool_id = present ? tool_id : TOOL_ID_NONE;
+    inv->slots[slot].serial = 0u;
+    inv->slots[slot].target_temp_c = 0; // as for any racking: no target is carried over
+    return true;
+}
+
 bool rack_inventory_get_slot(const rack_inventory_t *inv, uint8_t slot, rack_slot_t *out_slot)
 {
     if (inv == NULL || out_slot == NULL || slot >= RACK_INVENTORY_MAX_SLOTS) {

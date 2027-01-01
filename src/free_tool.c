@@ -169,9 +169,9 @@ free_tool_kind_t free_tool_bank_set_jumpers(free_tool_bank_t *bank, rack_invento
     bank->free_mode[slot] = (kind == FREE_TOOL_KIND_FREE);
     bank->invalid[slot] = (kind == FREE_TOOL_KIND_INVALID);
     if (kind == FREE_TOOL_KIND_DIRECT) {
-        (void)rack_inventory_set_slot_unit(inv, slot, tool, 0u);
+        (void)rack_inventory_set_slot_seen(inv, slot, tool);
     } else {
-        (void)rack_inventory_set_slot_unit(inv, slot, TOOL_ID_NONE, 0u);
+        (void)rack_inventory_set_slot_seen(inv, slot, TOOL_ID_NONE);
     }
     return kind;
 }
@@ -188,10 +188,10 @@ bool free_tool_bank_step(free_tool_bank_t *bank, const free_tool_config_t *confi
     free_tool_event_t e = FREE_TOOL_EVT_NONE;
     const bool query = free_tool_step(&bank->head[slot], config, now_ms, reply, reply_len, &e);
     if (e == FREE_TOOL_EVT_RESOLVED || e == FREE_TOOL_EVT_CHANGED) {
-        // A change of tool: the slot takes the new tool with no target (rack_inventory_set_slot_unit clears it).
-        (void)rack_inventory_set_slot_unit(inv, slot, bank->head[slot].tool, 0u);
+        // A change of tool: the slot takes the new tool with no target.
+        (void)rack_inventory_set_slot_seen(inv, slot, bank->head[slot].tool);
     } else if (e == FREE_TOOL_EVT_LOST) {
-        (void)rack_inventory_set_slot_unit(inv, slot, TOOL_ID_NONE, 0u);
+        (void)rack_inventory_set_slot_seen(inv, slot, TOOL_ID_NONE);
     }
     if (event != NULL) {
         *event = e;

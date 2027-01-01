@@ -5,6 +5,8 @@
 // =============================================================================
 #include "rack_main_loop.h"
 
+#include "preheat.h"
+
 void rack_main_init(rack_ctx_t *ctx)
 {
     rack_inventory_init(&ctx->inventory);
@@ -25,9 +27,14 @@ void rack_main_set_reject_on_preheat_limit(rack_ctx_t *ctx, bool on)
 static void apply_and_fix_reply(rack_ctx_t *ctx, rack_decision_t *decision)
 {
     bool limit_refused = false;
-    (void)rack_app_apply_decision_limited_ex(&ctx->inventory, &ctx->limit, decision, ctx->now_ms, &limit_refused);
+    const bool applied = rack_app_apply_decision_limited_ex(&ctx->inventory, &ctx->limit, decision, ctx->now_ms, &limit_refused);
     if (limit_refused && ctx->reject_on_preheat_limit && decision->reply == RACK_REPLY_APPLIED) {
         decision->reply = RACK_REPLY_PREHEAT_LIMIT;
+        decision->acknowledge = 0u;
+    }
+    // A target for a tool that is not in the rack heats nothing: the host is told so, not "applied". An order to switch off is left as it was.
+    if (!applied && !limit_refused && decision->reply == RACK_REPLY_APPLIED && decision->temp_c != preheat_safe_state_temp_c()) {
+        decision->reply = RACK_REPLY_TOOL_ABSENT;
         decision->acknowledge = 0u;
     }
 }

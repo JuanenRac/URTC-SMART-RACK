@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A target for a tool that is not in the rack is refused** (tool absent) instead of answered as applied.
+- **A link that drops and comes back does not restart the longest pre-heat:** the clock is kept and forgotten only after the slot stayed cold for 60 s (`RACK_PREHEAT_FORGET_MS`).
+- **Two heads of one type without a serial number stay where each was read:** a reading at one slot no longer empties another.
+- **The release script reads the manifest that `generate_manifest.py` writes,** checks its version and checksum, and fails when there is no image.
+
 - **README:** it says the setpoint of the head is sent again every 100 ms, as the code does.
 
 - **The setpoint of the head is repeated inside its communication watchdog:** the rack sent it again once a second while the head switches its heater off after 250 ms without it. It is now sent every 100 ms, and a longer configured refresh is cut down to 100 ms.

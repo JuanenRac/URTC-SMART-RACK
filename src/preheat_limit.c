@@ -15,6 +15,8 @@ static void clear_slot(preheat_limit_t *pl, uint8_t slot)
     pl->expired[slot] = false;
     pl->started_ms[slot] = 0;
     pl->tool_id[slot] = 0;
+    pl->idle[slot] = false;
+    pl->idle_ms[slot] = 0;
 }
 
 void preheat_limit_init(preheat_limit_t *pl, uint32_t max_ms)
@@ -97,10 +99,21 @@ uint8_t preheat_limit_tick(preheat_limit_t *pl, rack_inventory_t *inv, bool link
         if (!pl->running[slot]) {
             continue;
         }
-        if (link_lost || !holds_the_tool || entry->target_temp_c == preheat_safe_state_temp_c()) {
+        if (!holds_the_tool) {
             clear_slot(pl, slot);
             continue;
         }
+        if (link_lost || entry->target_temp_c == preheat_safe_state_temp_c()) {
+            // Off without the host having asked for it: the clock goes on, until the slot has stayed cold long enough.
+            if (!pl->idle[slot]) {
+                pl->idle[slot] = true;
+                pl->idle_ms[slot] = now_ms;
+            } else if ((uint32_t)(now_ms - pl->idle_ms[slot]) >= RACK_PREHEAT_FORGET_MS) {
+                clear_slot(pl, slot);
+            }
+            continue;
+        }
+        pl->idle[slot] = false;
         // Unsigned subtraction: correct across the wrap of the millisecond counter.
         if ((uint32_t)(now_ms - pl->started_ms[slot]) >= pl->max_ms) {
             inv->slots[slot].target_temp_c = preheat_safe_state_temp_c();

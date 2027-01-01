@@ -227,7 +227,7 @@ def import_model(common: str | None) -> Any:
 
 
 def model_steps(rack_sim: Any, events: list[Event]) -> list[Step]:
-    rack = rack_sim.SimulatedRack()
+    rack = rack_sim.SimulatedRack(refuse_absent_tool=True)
     steps: list[Step] = []
     for event in events:
         step = Step()
@@ -317,8 +317,8 @@ def fixed_scenarios() -> list[Scenario]:
         targets={0: 0}))
     out.append(Scenario("unknown_command", "a well-formed frame with a command the rack does not have is told so and changes nothing", [*RACK,
         serial(100, frame(1, 0x55, b"\x00")), tick(120)], replies=["unknown_command"], targets={0: 0, 1: 0, 2: 0}))
-    out.append(Scenario("empty_slot", "a target for a tool that is not racked is acknowledged and applied nowhere", [slot(0, 0, TOOL_IRON, 1), serial(100, set_preheat(1, TOOL_PRINTER, 100))],
-        replies=["applied"], targets={0: 0}))
+    out.append(Scenario("empty_slot", "a target for a tool that is not racked is refused and applied nowhere", [slot(0, 0, TOOL_IRON, 1), serial(100, set_preheat(1, TOOL_PRINTER, 100))],
+        replies=["tool_absent"], targets={0: 0}))
     out.append(Scenario("link_loss_and_return", "after 250 ms of silence every target goes to the safe state; the sequence may start again when the link returns", [*RACK,
         serial(100, set_preheat(1, TOOL_IRON, 200)), tick(300), tick(400), serial(500, set_preheat(1, TOOL_IRON, 180)), tick(520)],
         replies=["applied", "applied"], targets={0: 180}, link_lost=False))

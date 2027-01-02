@@ -29,6 +29,18 @@ the logic decides", not "what a real rack does".
 | Least time between two commands accepted for one tool | 20 ms (`RACK_COMMAND_MIN_INTERVAL_MS`, a build option; `link_watchdog_set_command_interval()` takes the value at run time, 0 = no limit). A command held back is not acknowledged and does not spend its sequence number; a safe state, an order of 0 (heater off; `link_watchdog_set_off_bypasses_limit(lw, false)` counts it like any other order) and a retransmission are never held back | `link_watchdog.h` |
 | Silence that ends a half frame on the serial link | 20 ms (`RACK_DEFRAMER_DEFAULT_TIMEOUT_MS`; `rack_deframer_init()` takes the value at run time) | `rack_deframer.h` |
 
+## Memory map
+
+| Region | Address | Size | Use |
+| --- | --- | --- | --- |
+| Bootloader | `0x08000000` | 32 KB | reserved for the URTC bootloader; nothing of this firmware is placed there |
+| Application | `0x08008000` | 96 KB | the image of this repository |
+
+The sizes of the flash (128 KB) and of the RAM (32 KB) are those of the smallest parts of the STM32G4 family, because no part is chosen. The 32 KB are the region the main
+URTC board gives its bootloader, so the application starts at the same address. This board has no bootloader yet and no second slot for an update is reserved. The reset
+handler points the vector table at the image. A `.bin` file belongs at `0x08008000` (a `.hex` or `.elf` file carries its addresses), and the core only starts it if
+something at `0x08000000` jumps to it. None of this has run on a board.
+
 ## Tool presence and inventory
 
 - A raw 5-bit reading is masked to the tool ID. The ID space is the one of the

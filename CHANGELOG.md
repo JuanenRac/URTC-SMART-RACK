@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The memory map leaves room for the URTC bootloader:** the first 32 KB of the flash are reserved, the application is linked at `0x08008000` with 96 KB and its reset handler points the vector table at it. This board has no bootloader yet, and the change has not been tried on a board.
 - The copies of the shared tools of URTC-DEVTOOLS are current: a check that did not run is not a pass (`build-test` ends with 75), a git that never answers no longer hangs the check of the translations, and the manifest facts read the CI workflows better.
 - The host tests run through WSL receive the variables that govern them.
 

@@ -79,6 +79,28 @@ class BuildScriptTests(unittest.TestCase):
             self.assertIn("FIRMWARE_VERSION_PATCH", text, script)
 
 
+class MemoryMapTests(unittest.TestCase):
+    """The start of the flash belongs to the URTC bootloader: the same 32K the main URTC board gives it (urtc_flash_layout.h of the URTC repository)."""
+
+    def regions(self):
+        found = re.findall(r"(?m)^\s*(\w+)\s*\(r[wx]+\)\s*:\s*ORIGIN\s*=\s*(0x[0-9A-Fa-f]+),\s*LENGTH\s*=\s*(\d+)K", read("src/STM32G4_MINIMAL.ld"))
+        return {name: (int(origin, 16), int(length) * 1024) for name, origin, length in found}
+
+    def test_the_bootloader_region_is_reserved_at_the_start_of_the_flash(self):
+        regions = self.regions()
+        self.assertEqual(regions["BOOT"], (0x08000000, 32 * 1024))
+        self.assertEqual(regions["FLASH"], (0x08008000, 96 * 1024))
+        self.assertEqual(sum(regions["BOOT"]), regions["FLASH"][0], "the application starts where the bootloader region ends")
+
+    def test_no_section_is_placed_in_the_bootloader_region(self):
+        self.assertNotRegex(read("src/STM32G4_MINIMAL.ld"), r">\s*BOOT\b")
+
+    def test_the_reset_handler_points_the_vector_table_at_the_image(self):
+        text = read("src/startup_stm32g4_minimal.c")
+        self.assertIn("0xE000ED08UL", text)
+        self.assertRegex(text, r"void Reset_Handler\(void\)\s*\{[^}]*SCB_VTOR = \(uint32_t\)g_vector_table;")
+
+
 class PublishedNumbersTests(unittest.TestCase):
     def test_assertion_count_in_manifest_and_readmes(self):
         count = 0

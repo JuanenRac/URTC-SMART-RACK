@@ -73,6 +73,7 @@ const vector_entry g_vector_table[16 + PLACEHOLDER_IRQ_COUNT] = {
 // image is compiled for the hard-float ABI, so the first floating-point
 // instruction raises a UsageFault (NOCP) unless full access is granted here.
 #define SCB_CPACR (*(volatile uint32_t *)0xE000ED88UL)
+#define SCB_VTOR (*(volatile uint32_t *)0xE000ED08UL)
 #define SCB_CFSR (*(volatile uint32_t *)0xE000ED28UL)
 #define SCB_HFSR (*(volatile uint32_t *)0xE000ED2CUL)
 #define SCB_MMFAR (*(volatile uint32_t *)0xE000ED34UL)
@@ -123,7 +124,7 @@ __attribute__((naked)) void HardFault_Handler(void)
 }
 
 /**
- * Reset entry point - the very first code the core runs. Enables the FPU, copies the
+ * Reset entry point - the very first code the application runs. Points the vector table at this image, enables the FPU, copies the
  * initialized-data image from FLASH into RAM, zeroes .bss, then hands off
  * to main(). No clock/peripheral bring-up here (SystemInit equivalent) -
  * that's genuinely chip-specific and deferred until real hardware exists,
@@ -131,6 +132,8 @@ __attribute__((naked)) void HardFault_Handler(void)
  */
 void Reset_Handler(void)
 {
+    // The image starts after the region reserved for the bootloader, so the exceptions must be read from its own table, not from the one at the start of the flash.
+    SCB_VTOR = (uint32_t)g_vector_table;
     SCB_CPACR |= (0xFu << 20); // full access to CP10 and CP11 (the FPU)
     __asm volatile("dsb\n isb" ::: "memory");
 

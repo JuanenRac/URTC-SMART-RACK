@@ -13,11 +13,21 @@
  * as this board's real flash budget once a specific part is chosen and its
  * real datasheet linker script (mirroring URTC's own
  * src/F303-master/STM32F303CCTx_APP.ld) replaces this file.
+ *
+ * The first 32K of the flash are reserved for the URTC bootloader: the same
+ * region the main URTC board gives it (28K of code and two 2K metadata pages,
+ * see URTC's own src/common/urtc_flash_layout.h), so the application starts at
+ * 0x08008000 there and here, and has the remaining 96K. This board has no
+ * bootloader yet and no second slot for an update is reserved. Without
+ * something at 0x08000000 that jumps to it, the image does not start. The
+ * reset handler points the vector table at the image (SCB VTOR). Nothing of
+ * this has been tried on a board.
  */
 
 MEMORY
 {
-    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 128K
+    BOOT  (rx)  : ORIGIN = 0x08000000, LENGTH = 32K
+    FLASH (rx)  : ORIGIN = 0x08008000, LENGTH = 96K
     RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 32K
 }
 

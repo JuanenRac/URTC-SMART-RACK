@@ -34,7 +34,7 @@ URTC-SMART-RACK/
 │   ├── rack_persist.h / .c         # Real: lifecycle and inventory in two CRC-checked copies that survive a power cut at any byte
 │   ├── main.c                      # Minimal entry point (proof-of-life heartbeat loop)
 │   ├── startup_stm32g4_minimal.c   # Vector table + Reset_Handler (no ST HAL yet, see file header)
-│   └── STM32G4_MINIMAL.ld          # Placeholder linker script (128K FLASH / 32K RAM floor)
+│   └── STM32G4_MINIMAL.ld          # Placeholder linker script (128K FLASH / 32K RAM floor; the first 32K are reserved for the URTC bootloader)
 ├── tests/                          # Real host-native test harness (tool_id, tool limits, lifecycle, preheat, protocol, rack_command, link_watchdog, rack link scenarios, rack inventory, robustness, rack_app), the virtual rack (virtual_rack.c: the real rack logic behind a text port, played by tools/rack_bench.py) and Python checks that the build scripts and the published test count agree
 ├── docs/                           # Operations guide (docs/OPERATIONS.md): what the logic does, refuses and leaves unverified
 ├── hardware/                       # Hardware notes (README.md) - no design files yet (no schematic, no PCB)

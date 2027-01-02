@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The copies of the shared tools of URTC-DEVTOOLS are current: a check that did not run is not a pass (`build-test` ends with 75), a git that never answers no longer hangs the check of the translations, and the manifest facts read the CI workflows better.
+- The host tests run through WSL receive the variables that govern them.
+
 ### Fixed
 
 - **A target for a tool that is not in the rack is refused** (tool absent) instead of answered as applied.
